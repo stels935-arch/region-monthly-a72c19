@@ -788,6 +788,61 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     @media(pointer:coarse){.map-tool,.shortcut{min-height:44px}}
   </style>
+<style>
+    .shell{padding-top:20px}
+    .header{margin-bottom:17px}
+    .field{min-width:18.25rem}
+    #map{height:clamp(470px,calc(100dvh - 163px),760px)}
+    .map-key{padding:9px 15px;gap:7px 16px}
+    .map-key .key-region{width:24px;height:4px;border:0;border-radius:4px;background:var(--blue)}
+    .map-key .key-count{background:var(--blue);height:15px;width:15px;font-size:.67rem;font-style:normal;line-height:1}
+    .map-key #share{min-height:30px;width:auto;min-width:0;padding:4px 6px;gap:6px;margin-left:auto;border:0;font-size:.84rem;background:transparent}
+    .map-key #share:hover{background:var(--blue-soft)}
+    .map-key #share svg{width:16px;height:16px}
+    .map-key #share span{display:inline}
+    .total-label{pointer-events:none;gap:6px;background:transparent;padding:0;box-shadow:none;border-radius:0}
+    .total-label span{color:var(--ink);font-weight:650;line-height:1.28;max-width:128px;white-space:normal;
+      text-shadow:0 1px 2px #fff,0 0 3px #fff,0 0 5px #fff,0 0 7px #fff,0 0 10px #fff}
+    .total-label b{min-width:31px;height:31px;border:2px solid white;color:white;background:var(--blue);
+      border-radius:50%;box-shadow:0 1px 6px #14263d52;line-height:1;font-size:.875rem;font-weight:750}
+    .regions .region-row{padding:11px 5px;align-items:start}
+    .regions .bubble{min-width:26px;width:26px;height:26px;padding:0;flex-shrink:0;border-radius:50%;color:var(--blue-dark)}
+    .region-copy{display:grid;gap:2px}
+    .regions .r-title{font-size:.95rem;font-weight:700;color:var(--ink)}
+    .region-total{color:var(--ink);font-size:.925rem}
+    .region-share{color:var(--muted);font-size:.82rem;line-height:1.4;margin-top:1px}
+    #more{border-top:1px solid var(--line);margin:3px 0 0;padding-top:5px}
+    #more summary{padding:9px 5px 3px;font-size:.875rem}
+    #more[open] summary{padding-bottom:6px}
+    .details .details-summary{margin:5px 0 14px}
+    .details .hint{font-size:.82rem;line-height:1.45}
+    .about{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between}
+    .about a{color:var(--muted)}
+    @media(max-width:860px){
+      .shell{padding:16px}
+      #map{height:clamp(388px,55dvh,610px)}
+      .field{min-width:0}
+      .actions{min-width:0}
+      #more summary{padding-bottom:9px}
+      .total-label span{max-width:100px}
+    }
+    @media(max-width:570px){
+      .map-key #share span{display:none}
+      .map-key #share{width:38px;min-height:38px}
+      .map-key{gap:6px 11px;padding:4px 10px}
+      .map-key #share svg{width:18px;height:18px}
+      .map-key .key-item{gap:5px}
+      .map-key .key-region{width:18px}
+      .header{margin-bottom:13px}
+      .total-label span{max-width:88px;font-size:.76rem}
+      .total-label b{min-width:29px;height:29px}
+    }
+    @media(max-width:410px){
+      .shell{padding:12px}
+      .map-key{font-size:.77rem;gap:3px 7px;padding:4px 8px}
+    }
+    @media(max-width:360px){.map-key .key-item{gap:4px}.map-key #share{width:30px}}
+  </style>
 </head>
 <body>
   <main class="shell">
@@ -797,13 +852,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <p class="period" id="period" hidden></p>
       </div>
       <div id="actions" class="actions" hidden>
-        <label class="field">Период
+        <label class="field">Период проезда
           <span class="select-wrap"><select id="date-filter"></select></span>
         </label>
-        <button id="share" type="button" aria-label="Скопировать ссылку с выбранным периодом" title="Скопировать ссылку с выбранным периодом">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
-          <span>Скопировать ссылку</span>
-        </button>
+        
       </div>
     </header>
     <p id="status" role="status">Для просмотра откройте полную ссылку с ключом доступа.</p>
@@ -813,15 +865,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <div id="map" aria-label="Карта дорог с границами регионов"></div>
           <div id="surface" aria-hidden="true"></div>
           <div class="map-tools">
-            <button type="button" class="map-tool" id="fit-all">Вся карта</button>
+            <button type="button" class="map-tool" id="fit-all">Все регионы</button>
             <button type="button" class="map-tool" id="fit-moscow">Москва</button>
           </div>
           <div class="notice" role="status" id="net" hidden>Дороги не загрузились. <button id="retry" type="button">Повторить</button></div>
           <div class="notice" role="status" id="empty" hidden>За этот месяц в таблице нет записей.</div>
         </div>
-        <div class="map-key">
-          <span class="key-item"><i class="key-region" aria-hidden="true"></i>Регион</span>
-          <span class="key-item"><b class="key-count" aria-hidden="true">Σ</b>Фиксации по региону</span>
+        <div class="map-key" aria-label="Условные обозначения">
+          <span id="streets-note" hidden>Дороги крупным планом</span><span class="key-item"><i class="key-count" aria-hidden="true">1</i>Номер региона</span>
+          <span class="key-item"><i class="key-region" aria-hidden="true"></i>Граница региона</span>
+          <button id="share" type="button" aria-label="Скопировать ссылку с выбранным периодом" title="Скопировать ссылку с выбранным периодом">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
+          <span>Скопировать ссылку</span>
+        </button>
         </div>
       </section>
       <aside class="details" aria-labelledby="selected">
@@ -829,19 +885,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <h2 id="selected"></h2>
           <p id="summary" class="details-summary"></p>
         </div>
+        <ol class="regions" id="regions"></ol>
+        <details id="more"><summary>По месяцам</summary>
         <div class="shortcuts">
           <button type="button" class="shortcut" data-pick="all">Весь период</button>
           <button type="button" class="shortcut" data-pick="last">Ноябрь и декабрь</button>
         </div>
-        <h3 class="details-subhead">По регионам</h3>
-        <ul class="regions" id="regions"></ul>
-        <h3 class="details-subhead">Последние месяцы</h3>
-        <ul class="months" id="months"></ul>
-        <details id="more"><summary>Остальные месяцы</summary><ul class="months" id="older"></ul></details>
-        <p class="hint">Дни посчитаны по датам с хотя бы одной записью.</p>
+          <ul class="months" id="months"></ul><ul class="months" id="older"></ul>
+        </details>
       </aside>
     </div>
-    <p id="about" class="about" hidden>В каждом регионе показано общее число фиксаций. Одна поездка могла дать несколько записей. Границы по данным <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>.</p>
+    <p id="about" class="about" hidden><span>Номера на карте соответствуют регионам в списке. Данные за декабрь 2026 года неполные.</span><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Границы регионов по данным Natural Earth</a></p>
     <noscript><p>Для карты нужен JavaScript.</p></noscript>
   </main>
   <div id="toast" role="status"></div>
@@ -921,12 +975,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const t=document.createElement(tag); if(cls)t.className=cls;if(text!==undefined)t.textContent=text;return t;
   }
   const picker=$("date-filter");
-  picker.add(new Option("Все месяцы","all"));
-  picker.add(new Option(recentTitle,"last"));
+  const optCount=values=>total(values)?number(total(values),"фиксация","фиксации","фиксаций"):"нет записей";
+  picker.add(new Option("Все месяцы · "+optCount(sum(order)),"all"));
+  picker.add(new Option(recent[1].slice(5)+"–"+last.slice(5)+"."+last.slice(0,4)+" · "+optCount(sum(recent)),"last"));
   let yr="",options;
   for(const id of order) {
     if(id.slice(0,4)!==yr){yr=id.slice(0,4);options=elem("optgroup");options.label=yr;picker.append(options)}
-    options.append(new Option(name(id)+(id in input?"":" — нет записей"),id));
+    options.append(new Option(id.slice(5)+"."+yr+" · "+optCount(monthData(id)),id));
   }
   $("period").textContent=name(first)+" — "+name(last).toLowerCase();
   $("status").hidden=true;
@@ -958,52 +1013,96 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     map.fitBounds(bounds,{animate:false,paddingTopLeft:[16,city?46:65],paddingBottomRight:[16,44],maxZoom:city?10:9.5});
     labels();translateScale();
   }
-  function fitAll(){fit(active)}
+  function fitAll(){ fit(active); }
+  const compact=()=>map.getSize().x<620;
+  let narrow=compact();
+  function cityView(){
+    map.setView([55.75,37.62],compact()?9.25:10.5,{animate:false});
+    labels();translateScale();
+  }
   function showRegion(i) {
-    fit([i],i===0);
+    if(i===0)cityView(); else fit([i]);
     if(matchMedia("(max-width:860px)").matches)$("map").scrollIntoView({block:"center",behavior:"auto"});
   }
   $("fit-all").onclick=fitAll;
   $("fit-moscow").onclick=()=>showRegion(0);
   function labels(){
     const area=$("surface");area.replaceChildren();
-    if(map.getZoom()>10||!active.length)return;
     const W=area.clientWidth,H=area.clientHeight;
-    const cityAndOblast=active.includes(0)&&active.includes(1);
-    const grouped=cityAndOblast&&(map.getZoom()<6.3||map.getBounds().contains(limits[2]));
-    const regions=grouped?[[0,1],...active.filter(i=>i>1).map(i=>[i])]:active.map(i=>[i]);
+    const z=map.getZoom();
+    $("fit-moscow").hidden=!active.includes(0)||z>=9.05;
+    if(z>11||!active.length||!W||!H)return;
+    const step=5;
+    const sample=document.createElement("canvas");
+    sample.width=Math.ceil(W/step);sample.height=Math.ceil(H/step);
+    const ctx=sample.getContext("2d",{willReadFrequently:true});
     const placed=[];
-    for(const reg of regions){
-      const combined=reg.length>1, idx=reg.at(-1);
-      const bounds=limits[idx];
-      if(!map.getBounds().intersects(bounds))continue;
-      const xy=map.latLngToContainerPoint(bounds.getCenter());
-      const box=elem("div","total-label");
-      box.append(elem("b","",reg.reduce((n,i)=>n+current[i+1],0)),elem("span","",combined?"Москва и область":titles[idx]));
-      area.append(box);
-      const w=box.offsetWidth,h=box.offsetHeight;
-      if(xy.x<0||xy.x>W||xy.y<0||xy.y>H||w>W-16){box.remove();continue}
-      const x=Math.min(W-w/2-9,Math.max(w/2+9,xy.x));
-      const proposed=idx===1&&cityAndOblast&&!combined?xy.y-72:xy.y;
-      const within=y=>y>=63+h/2&&y<=H-48-h/2&&!placed.some(p=>Math.abs(p.y-y)<h+9&&Math.abs(p.x-x)<(p.w+w)/2+7);
-      const y=[proposed,proposed+58,proposed-58,proposed+102,proposed-102].find(within);
-      if(y===undefined){box.remove();continue}
-      box.style.left=x+"px";box.style.top=y+"px";placed.push({x,y,w});
+    const together=active.includes(0)&&active.includes(1)&&z<6.45;
+    for(const i of active){
+      if((together&&i===1)||!map.getBounds().intersects(limits[i]))continue;
+      const label=elem("div","total-label");
+      if(together&&i===0)label.append(elem("b","","1"),elem("b","","2"),elem("span","","Москва и область"));
+      else label.append(elem("b","",active.indexOf(i)+1),elem("span","",titles[i]));
+      area.append(label);
+      const w=label.offsetWidth,h=label.offsetHeight;
+      ctx.clearRect(0,0,sample.width,sample.height);
+      ctx.beginPath();
+      for(const polygon of geo[together&&i===0?1:i].coordinates)for(const ring of polygon){
+        for(let j=0;j<ring.length;j++){
+          const [lon,lat]=ring[j];
+          const p=map.latLngToContainerPoint([lat,lon]);
+          if(!j)ctx.moveTo(p.x/step,p.y/step);else ctx.lineTo(p.x/step,p.y/step);
+        }
+        ctx.closePath();
+      }
+      ctx.fill("evenodd");
+      const pix=ctx.getImageData(0,0,sample.width,sample.height).data;
+      const count=sample.width*sample.height;
+      const dist=new Float32Array(count);
+      const s=sample.width;
+      for(let n=0;n<count;n++){
+        const right=n%s===s-1;
+        if(!pix[4*n+3]||n<s||n>=count-s||n%s===0||right)continue;
+        dist[n]=Math.min(dist[n-1]+1,dist[n-s]+1,dist[n-s-1]+1.4,dist[n-s+1]+1.4);
+      }
+      let best=-Infinity,position;
+      for(let n=count-s-2;n>=s+1;n--){
+        if(!dist[n])continue;
+        dist[n]=Math.min(dist[n],dist[n+1]+1,dist[n+s]+1,dist[n+s+1]+1.4,dist[n+s-1]+1.4);
+        const x=(n%s+.5)*step,y=(Math.floor(n/s)+.5)*step;
+        if(x<21||x>W-21||y<66+h/2||y>H-50-h/2)continue;
+        for(const flip of [false,true]){
+          const cx=x+(flip?-1:1)*(w/2-15);
+          if(cx-w/2<7||cx+w/2>W-7)continue;
+          if(placed.some(p=>Math.abs(p.y-y)<(h+p.h)/2+11&&Math.abs(p.x-cx)<(p.w+w)/2+12))continue;
+          const weight=dist[n]*step-.17*Math.hypot(x-W*.5,y-H*.5)-(flip?2:0);
+          if(weight>best){best=weight;position={x:cx,y,w,h,flip}}
+        }
+      }
+      if(!position){label.remove();continue}
+      placed.push(position);
+      label.style.left=position.x+"px";label.style.top=position.y+"px";
+      if(position.flip){label.style.flexDirection="row-reverse";label.style.textAlign="right"}
     }
   }
   map.on("movestart",()=>$("surface").replaceChildren());
   map.on("moveend zoomend",()=>{labels();translateScale()});
   let resize;
   new ResizeObserver(()=>{
-    clearTimeout(resize);resize=setTimeout(()=>{map.invalidateSize({pan:false});labels();translateScale()},100);
+    clearTimeout(resize);resize=setTimeout(()=>{const home=map.hasLayer(tiles)&&active.includes(0)&&Math.abs(map.getZoom()-(narrow?9.25:10.5))<.01&&map.getCenter().distanceTo([55.75,37.62])<2000;map.invalidateSize({pan:false});const changed=narrow!==compact();narrow=compact();if(changed&&home)cityView();else{labels();translateScale()}},100);
   }).observe($("map"));
   function updateRegions(){
     $("regions").replaceChildren();
     if(!active.length) $("regions").append(elem("li","hint","Нет записей за выбранный месяц."));
-    for(const i of active){
+    for(let n=0;n<active.length;n++){
+      const i=active[n],value=current[i+1];
       const btn=elem("button","region-row");btn.type="button";btn.title="Показать регион на карте";
-      btn.append(elem("span","bubble",current[i+1]),elem("span","r-title",titles[i]),elem("span","row-end",Intl.NumberFormat("ru-RU",{style:"percent",maximumFractionDigits:1}).format(current[i+1]/total(current))));
-      btn.setAttribute("aria-label",titles[i]+". "+number(current[i+1],"фиксация","фиксации","фиксаций")+". Показать регион");
+      const copy=elem("span","region-copy");
+      const text=number(value,"фиксация","фиксации","фиксаций");
+      const percent=Intl.NumberFormat("ru-RU",{style:"percent",maximumFractionDigits:1}).format(value/total(current));
+      copy.append(elem("span","r-title",titles[i]),elem("span","region-total",text),elem("span","region-share",percent+" всех фиксаций за период"));
+      btn.append(elem("span","bubble",n+1),copy);
+      btn.setAttribute("aria-label",titles[i]+". "+text+". Показать регион");
       btn.onclick=()=>showRegion(i);
       const li=elem("li");li.append(btn);$("regions").append(li);
     }
@@ -1015,17 +1114,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     current=sum(span);
     active=[0,1,2].filter(i=>current[i+1]>0);
     $("selected").textContent=period==="all"?"Все месяцы":period==="last"?recentTitle:name(period);
-    $("summary").textContent=wording(current);
+    $("summary").textContent=wording(current)+(active.length?" · "+number(active.length,"регион","региона","регионов"):"");
     $("empty").hidden=active.length>0;
     for(const el of document.querySelectorAll("[data-pick]"))el.setAttribute("aria-pressed",String(el.dataset.pick===period));
-    if(order.indexOf(period)>=5)$("more").open=true;
+    
     for(const l of layers) l.remove();
     for(const i of [...active].reverse()) {
-      layers[i].setStyle({fillOpacity:.07+.16*Math.sqrt(current[i+1]/total(current)),weight:i===0?2.3:1.8});
+      layers[i].setStyle({fillOpacity:i===0 ? .025 : .007,weight:i===0?2.7:2.1});
       layers[i].addTo(map);
     }
     updateRegions();
-    fitAll();
+    if(active.includes(0)&&!active.includes(2))cityView();else fitAll();
     if(save){query.set("period",period);history.replaceState(null,"","#"+query.toString())}
   }
   order.forEach((m,index)=>{
