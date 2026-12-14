@@ -843,16 +843,42 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     @media(max-width:360px){.map-key .key-item{gap:4px}.map-key #share{width:30px}}
   </style>
+  <style>
+    #day-details{border-top:1px solid var(--line);padding:14px 0 10px}
+    #day-details .month-meta{font-size:.875rem;line-height:1.45;color:var(--muted);margin:4px 0 10px}
+    #day-details .shortcut{width:100%;margin:1px 0 4px;min-height:42px}
+    #day-key{font-size:.86rem;color:var(--muted)}
+    #day-key::before{content:"";display:inline-block;width:8px;height:8px;background:var(--muted);margin-right:7px;border-radius:50%}
+    .day-mode #surface,.day-mode #fit-moscow,.day-mode .key-item,.day-mode #streets-note,.day-mode #regions{display:none!important}
+    .day-mode .details-summary{color:var(--blue-dark);font-weight:600}
+    .day-mode #map{height:clamp(450px,calc(100dvh - 163px),760px)}
+    .day-mode #day-banner{font-size:.85rem;font-weight:600;background:white;color:var(--muted);border:1px solid #c8d5e4;border-radius:8px;
+      position:absolute;bottom:40px;left:12px;max-width:calc(100% - 24px);z-index:3;box-shadow:0 2px 6px #14263d22;padding:8px 11px;pointer-events:none}
+    @media(max-width:860px){
+      .day-mode .workspace{display:flex;flex-direction:column;gap:12px}
+      .day-mode .details{order:-1;width:100%}
+      .day-mode .map-card{width:100%}
+      .day-mode #map{height:clamp(320px,47dvh,510px)}
+      .day-mode #day-banner{bottom:59px;font-size:.81rem}
+      .day-mode .details-summary{margin:4px 0 10px}
+      .day-mode #day-details{padding:10px 0 6px}
+      .day-mode #more{padding:0}
+      .day-mode .details{padding:14px}
+      .day-mode .hint{font-size:.84rem}
+      #day-key{max-width:calc(100% - 60px);font-size:.8rem}
+    }
+    @media(max-width:360px){.day-mode #day-banner{font-size:.77rem}select{font-size:.88rem}}
+  </style>
 </head>
 <body>
-  <main class="shell">
+  <main class="shell" id="app-shell">
     <header class="header">
       <div>
         <h1>Карта проездов</h1>
         <p class="period" id="period" hidden></p>
       </div>
       <div id="actions" class="actions" hidden>
-        <label class="field">Период проезда
+        <label class="field">Дата проезда
           <span class="select-wrap"><select id="date-filter"></select></span>
         </label>
         
@@ -863,6 +889,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <section class="map-card" aria-label="Карта регионов">
         <div class="map-stage">
           <div id="map" aria-label="Карта дорог с границами регионов"></div>
+          <div id="day-banner" hidden>Карта дорог без привязки к дате</div>
           <div id="surface" aria-hidden="true"></div>
           <div class="map-tools">
             <button type="button" class="map-tool" id="fit-all">Все регионы</button>
@@ -872,7 +899,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <div class="notice" role="status" id="empty" hidden>За этот месяц в таблице нет записей.</div>
         </div>
         <div class="map-key" aria-label="Условные обозначения">
-          <span id="streets-note" hidden>Дороги крупным планом</span><span class="key-item"><i class="key-count" aria-hidden="true">1</i>Номер региона</span>
+          <span id="day-key" hidden>За день показано только число фиксаций</span><span id="streets-note" hidden>Дороги крупным планом</span><span class="key-item"><i class="key-count" aria-hidden="true">1</i>Номер региона</span>
           <span class="key-item"><i class="key-region" aria-hidden="true"></i>Граница региона</span>
           <button id="share" type="button" aria-label="Скопировать ссылку с выбранным периодом" title="Скопировать ссылку с выбранным периодом">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>
@@ -885,6 +912,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <h2 id="selected"></h2>
           <p id="summary" class="details-summary"></p>
         </div>
+        <section id="day-details" aria-labelledby="day-month-title" hidden>
+          <h3 id="day-month-title"></h3><p class="month-meta" id="day-month-meta"></p>
+          <button type="button" class="shortcut" id="month-view">Обзор за месяц</button>
+        </section>
         <ol class="regions" id="regions"></ol>
         <details id="more"><summary>По месяцам</summary>
         <div class="shortcuts">
@@ -895,7 +926,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         </details>
       </aside>
     </div>
-    <p id="about" class="about" hidden><span>Номера на карте соответствуют регионам в списке. Данные за декабрь 2026 года неполные.</span><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Границы регионов по данным Natural Earth</a></p>
+    <p id="about" class="about" hidden><span id="about-info">Номера на карте соответствуют регионам в списке. Данные за декабрь 2026 года неполные.</span><a id="source-areas" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Границы регионов по данным Natural Earth</a></p>
     <noscript><p>Для карты нужен JavaScript.</p></noscript>
   </main>
   <div id="toast" role="status"></div>
@@ -976,12 +1007,31 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   const picker=$("date-filter");
   const optCount=values=>total(values)?number(total(values),"фиксация","фиксации","фиксаций"):"нет записей";
-  picker.add(new Option("Все месяцы · "+optCount(sum(order)),"all"));
-  picker.add(new Option(recent[1].slice(5)+"–"+last.slice(5)+"."+last.slice(0,4)+" · "+optCount(sum(recent)),"last"));
-  let yr="",options;
-  for(const id of order) {
-    if(id.slice(0,4)!==yr){yr=id.slice(0,4);options=elem("optgroup");options.label=yr;picker.append(options)}
-    options.append(new Option(id.slice(5)+"."+yr+" · "+optCount(monthData(id)),id));
+  const days=new Map();
+  const dayPacket=bytes("s1wdsbDecnyPgFmNUXorhmLkiozthmvBHx7qmRoUZ9rD_c9i-z5ESORnqF5jweqfDUDgvS773HYKv-_dHU6zsLQN4rHq_dmTZ2ClVFdqwZ9X9k1SHtlHfeiH9KH6ZADi9ir-tUJ9t-Q0_NUaPVRoeA7FK_fywK3uuy01OmPJsbKniDrc_8797AB1d6mQdiH8hBmSWUiLDfMD55Pu6U_HX45ocO0pl4fA6p6dk25Il9pLmU48pyfiTVQg5Par6JVoliQVtn1nC_8rB-gENlhSEcRMqiXn8_e7EvCdDhGMPz6cNGNP61CV9EhaMGcyKKFBFXwpiqVEc1g_kOwIaW46LRfwC0MqciCHRRHh9v-mKO4VkTGT_Ue0i9QtgHQ65tpxoxXfHsFDftW7ZXVVLLxJWq_J3CahVwkREZW_OXymYHqBTIu_J7AHnKP7j4jyQL37WCFPL6SH1frh3akJyIG5VzTMLbW4oJJXXOPf51yfweKVo16DEE-hTVJE_r9ytdQ_c1JL-_zC93OUKpVOoLiH2q0MS4IFZvCSF53MLo7k63ezLlNnbMTJUFzAtZwnZjPViSLiZjkm6CfrsNOxoeB-XL1mXfVLzWSWDyInOjwy0VZ4ZoAd5jOE8XirU728OR-AcOHQuwYEw6Z31nJgmmW0KJ4iz2jr_dpcQfG_4YxbS9vsEDxylH6TNIjvcT5QaACazEfLV4q9pWYXkKcjB835qeCu6RVRaVaJpEjIxhltXGfVs1VZuNapPhcYkumGw-fRfS0gK46NmM9pzYGllnevRBc5o_HibX266bh83i4arwEWKcsRrae1zr1JL_zFIAQx_6wVtVzY1LqG36bgQtsziD4ZgtmYKVzaZA9uEViGtKYTvayT3PyHPxthcwqv4GY00VPFba4bB3GqA0KkbbGLnOoweVNjEAlI8yFnd7AgdCzNP7coo_KHI6qsZzaCJlAQnstpa8jNu8DMnh4_OphYkq4nv63zwXILug_jISDMchJml-arzAffxKMjQdy78PCjH0aHsSXFaD9KYZC1o90QF7ZRoJYnu4QhZ_27byfGeQw9GggVjDnU35kf2J8GVQC_7Oth4fctSpoilHVRiDeCVBa54qj8rgF4pVW6tcY_ZTgeMmBJsZynn4XvXM3x9nwxRDWOqZTg29fRsYoz4Mxt4buodhv-uIyqyF0b_KU792JN_aWUAtrJDw");
+  const countKey=await crypto.subtle.importKey("raw",bytes(k),"AES-GCM",false,["decrypt"]);
+  const dayBytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:dayPacket.slice(0,12),additionalData:new TextEncoder().encode("day-counts-v1")},countKey,dayPacket.slice(12));
+  const monthlyDays=JSON.parse(new TextDecoder().decode(dayBytes));
+  const countText=n=>number(n,"фиксация","фиксации","фиксаций");
+  const dateTitle=new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+  const niceDay=id=>dateTitle.format(new Date(id+"T00:00:00Z")).replace(/\s*г\.$/,"");
+  const top=elem("optgroup");top.label="Обзор";picker.append(top);
+  top.append(new Option("Все даты · "+optCount(sum(order)),"all"));
+  top.append(new Option(recent[1].slice(5)+"–"+last.slice(5)+"."+last.slice(0,4)+" · "+optCount(sum(recent)),"last"));
+  for (const id of order) {
+    const group=elem("optgroup");group.label=name(id);picker.append(group);
+    const stamp=id.slice(5)+"."+id.slice(0,4);
+    group.append(new Option(stamp+" · "+optCount(monthData(id)),id));
+    const daily=monthlyDays[id]||[];
+    if(daily.reduce((a,b)=>a+b,0)!==total(monthData(id))||daily.filter(Boolean).length!==monthData(id)[0])throw Error("Invalid totals");
+    for(let i=daily.length;i>0;i--){
+      const n=daily[i-1];if(!n)continue;
+      const dd=String(i).padStart(2,"0"),when=id+"-"+dd;
+      days.set(when,n);
+      const opt=new Option(dd+"."+stamp+" · "+countText(n),when);
+      opt.dataset.day="true";
+      group.append(opt);
+    }
   }
   $("period").textContent=name(first)+" — "+name(last).toLowerCase();
   $("status").hidden=true;
@@ -1024,7 +1074,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if(i===0)cityView(); else fit([i]);
     if(matchMedia("(max-width:860px)").matches)$("map").scrollIntoView({block:"center",behavior:"auto"});
   }
-  $("fit-all").onclick=fitAll;
+
   $("fit-moscow").onclick=()=>showRegion(0);
   function labels(){
     const area=$("surface");area.replaceChildren();
@@ -1107,9 +1157,46 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const li=elem("li");li.append(btn);$("regions").append(li);
     }
   }
+  const daySwitch=on=>{
+    $("app-shell").classList.toggle("day-mode",on);
+    for(const id of ["day-details","day-banner","day-key"])$(id).hidden=!on;
+    $("map").setAttribute("aria-label",on?"Справочная карта дорог без привязки к дате":"Карта дорог с границами регионов");
+    $("fit-all").textContent=on?"К обзору":"Все регионы";
+    $("about-info").textContent=on?"Одна поездка могла дать несколько фиксаций. За декабрь 2026 года данные неполные.":"Номера на карте соответствуют регионам в списке. Данные за декабрь 2026 года неполные.";
+    $("source-areas").hidden=on;
+  };
+  let overview="last";
+  $("fit-all").onclick=()=>days.has(selected)?apply(overview,true):fitAll();
+  function showDayCount(id,save) {
+    const month=id.slice(0,7);
+    const stats=monthData(month);
+    selected=id;picker.value=id;
+    active=[];
+    for(const layer of layers)layer.remove();
+    $("surface").replaceChildren();
+    $("regions").replaceChildren();
+    $("empty").hidden=true;
+    $("more").open=false;
+    for(const el of document.querySelectorAll("[data-pick]"))el.setAttribute("aria-pressed","false");
+    $("selected").textContent=niceDay(id);
+    $("summary").textContent=countText(days.get(id))+" за день";
+    $("day-month-title").textContent=name(month)+(month===last?" · неполный месяц":"");
+    $("day-month-meta").textContent=wording(stats);
+    $("month-view").onclick=()=>apply(month,true);
+    daySwitch(true);
+    map.invalidateSize({pan:false});
+    if(!map.hasLayer(tiles))cityView();
+    if(save){query.set("period",id);history.replaceState(null,"","#"+query.toString())}
+  }
   function apply(period,save){
+    if(days.has(period)){showDayCount(period,save);return}
+    daySwitch(false);
+    map.invalidateSize({pan:false});
+    document.querySelectorAll(".map-key .key-item").forEach(el=>el.hidden=false);
+    $("streets-note").hidden=true;
+
     if(!["last","all",...order].includes(period))period="last";
-    selected=period;picker.value=period;
+    overview=period;selected=period;picker.value=period;
     const span=period==="last"?recent:period==="all"?order:[period];
     current=sum(span);
     active=[0,1,2].filter(i=>current[i+1]>0);
